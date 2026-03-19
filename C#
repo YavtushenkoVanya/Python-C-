@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using System.Linq;
+
+class Product
+{
+    public string Name { get; set; }
+    public string Category { get; set; }
+    public int Quantity { get; set; }
+    public double Price { get; set; }
+}
+
+class Program
+{
+    static string FILE_NAME = "products.json";
+
+    static void Main()
+    {
+        List<Product> products = LoadProducts();
+
+        while (true)
+        {
+            Console.WriteLine("\n===== МЕНЮ =====");
+            Console.WriteLine("1 - Додати товар");
+            Console.WriteLine("2 - Показати всі товари");
+            Console.WriteLine("3 - Пошук товару");
+            Console.WriteLine("4 - Статистика");
+            Console.WriteLine("5 - Сортування товарів");
+            Console.WriteLine("0 - Вихід");
+
+            Console.Write("👉 Обери дію: ");
+            string choice = Console.ReadLine();
+
+            switch (choice)
+            {
+                case "1":
+                    AddProduct(products);
+                    break;
+                case "2":
+                    ShowProducts(products);
+                    break;
+                case "3":
+                    FindProduct(products);
+                    break;
+                case "4":
+                    Statistics(products);
+                    break;
+                case "5":
+                    SortProducts(products);
+                    break;
+                case "0":
+                    Console.WriteLine("👋 До побачення!");
+                    return;
+                default:
+                    Console.WriteLine("❌ Невірний вибір!");
+                    break;
+            }
+        }
+    }
+
+    static List<Product> LoadProducts()
+    {
+        if (!File.Exists(FILE_NAME))
+        {
+            File.WriteAllText(FILE_NAME, "[]");
+        }
+
+        string json = File.ReadAllText(FILE_NAME);
+        try
+        {
+            return JsonSerializer.Deserialize<List<Product>>(json) ?? new List<Product>();
+        }
+        catch
+        {
+            return new List<Product>();
+        }
+    }
+
+    static void SaveProducts(List<Product> products)
+    {
+        string json = JsonSerializer.Serialize(products, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(FILE_NAME, json);
+    }
+
+    static void AddProduct(List<Product> products)
+    {
+        Console.Write("Назва товару: ");
+        string name = Console.ReadLine();
+
+        Console.Write("Категорія (Молочні продукти, Фрукти, Бакалія, М'ясо): ");
+        string category = Console.ReadLine();
+
+        Console.Write("Кількість: ");
+        if (!int.TryParse(Console.ReadLine(), out int quantity))
+        {
+            Console.WriteLine("❌ Помилка: введи число");
+            return;
+        }
+
+        Console.Write("Ціна: ");
+        if (!double.TryParse(Console.ReadLine(), out double price))
+        {
+            Console.WriteLine("❌ Помилка: введи число");
+            return;
+        }
+
+        products.Add(new Product { Name = name, Category = category, Quantity = quantity, Price = price });
+        SaveProducts(products);
+        Console.WriteLine("✅ Товар додано!");
+    }
+
+    static void ShowProducts(List<Product> products)
+    {
+        if (products.Count == 0)
+        {
+            Console.WriteLine("⚠️ Список порожній");
+            return;
+        }
+
+        Console.WriteLine("\n📦 Список товарів:");
+        Console.WriteLine("{0,-20} {1,-20} {2,-5} {3,-6}", "Назва", "Категорія", "К-сть", "Ціна");
+        Console.WriteLine(new string('-', 55));
+        foreach (var p in products)
+        {
+            string category = string.IsNullOrEmpty(p.Category) ? "Невідомо" : p.Category;
+            Console.WriteLine("{0,-20} {1,-20} {2,-5} {3,-6}", p.Name, category, p.Quantity, p.Price);
+        }
+    }
+
+    static void FindProduct(List<Product> products)
+    {
+        Console.Write("Введи назву або категорію для пошуку: ");
+        string query = Console.ReadLine().ToLower();
+
+        var found = products.Where(p => (p.Name?.ToLower().Contains(query) ?? false) || (p.Category?.ToLower().Contains(query) ?? false)).ToList();
+
+        if (found.Count == 0)
+        {
+            Console.WriteLine("❌ Нічого не знайдено");
+            return;
+        }
+
+        Console.WriteLine("\n🔍 Знайдені товари:");
+        foreach (var p in found)
+        {
+            string category = string.IsNullOrEmpty(p.Category) ? "Невідомо" : p.Category;
+            Console.WriteLine($"{p.Name} | {category} | К-сть: {p.Quantity} | Ціна: {p.Price}");
+        }
+    }
+
+    static void Statistics(List<Product> products)
+    {
+        if (products.Count == 0)
+        {
+            Console.WriteLine("⚠️ Список порожній");
+            return;
+        }
+
+        int totalQuantity = products.Sum(p => p.Quantity);
+        double totalValue = products.Sum(p => p.Quantity * p.Price);
+        double avgPrice = totalValue / products.Count;
+
+        var mostExpensive = products.OrderByDescending(p => p.Price).First();
+        var cheapest = products.OrderBy(p => p.Price).First();
+
+        Console.WriteLine("\n📊 Статистика:");
+        Console.WriteLine($"Загальна кількість товарів: {totalQuantity}");
+        Console.WriteLine($"Загальна вартість: {totalValue:F2}");
+        Console.WriteLine($"Середня ціна товару: {avgPrice:F2}");
+        Console.WriteLine($"Найдорожчий товар: {mostExpensive.Name} - {mostExpensive.Price}");
+        Console.WriteLine($"Найдешевший товар: {cheapest.Name} - {cheapest.Price}");
+    }
+
+    static void SortProducts(List<Product> products)
+    {
+        Console.WriteLine("\nСортування товарів:");
+        Console.WriteLine("1 - За назвою");
+        Console.WriteLine("2 - За кількістю");
+        Console.WriteLine("3 - За ціною");
+        Console.Write("Оберіть критерій: ");
+        string choice = Console.ReadLine();
+
+        switch (choice)
+        {
+            case "1":
+                products = products.OrderBy(p => p.Name).ToList();
+                break;
+            case "2":
+                products = products.OrderBy(p => p.Quantity).ToList();
+                break;
+            case "3":
+                products = products.OrderBy(p => p.Price).ToList();
+                break;
+            default:
+                Console.WriteLine("❌ Невірний вибір");
+                return;
+        }
+
+        Console.WriteLine("✅ Товари відсортовані");
+        ShowProducts(products);
+    }
+}
