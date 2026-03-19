@@ -1,0 +1,127 @@
+import json
+import os
+
+FILE_NAME = "products.json"
+
+# Перевірка файлу
+if not os.path.exists(FILE_NAME):
+    with open(FILE_NAME, "w", encoding="utf-8") as f:
+        json.dump([], f)
+
+# Завантаження товарів
+def load_products():
+    with open(FILE_NAME, "r", encoding="utf-8") as f:
+        try:
+            return json.load(f)
+        except json.JSONDecodeError:
+            return []
+
+# Збереження товарів
+def save_products(products):
+    with open(FILE_NAME, "w", encoding="utf-8") as f:
+        json.dump(products, f, ensure_ascii=False, indent=4)
+
+# Додавання товару
+def add_product(products):
+    name = input("Назва товару: ")
+    category = input("Категорія (Молочні продукти, Фрукти, Бакалія, М'ясо): ")
+    try:
+        quantity = int(input("Кількість: "))
+        price = float(input("Ціна (тільки число): "))
+    except ValueError:
+        print("❌ Помилка: введи число без символів")
+        return
+    products.append({"name": name, "category": category, "quantity": quantity, "price": price})
+    save_products(products)
+    print("✅ Товар додано!")
+
+# Показ товарів
+def show_products(products):
+    if not products:
+        print("⚠️ Список порожній")
+        return
+    print("\n📦 Список товарів:")
+    print(f"{'Назва':20} {'Категорія':20} {'К-сть':5} {'Ціна':6}")
+    print("-"*55)
+    for p in products:
+        category = p.get('category', 'Невідомо')  # на випадок старих даних
+        print(f"{p['name']:20} {category:20} {p['quantity']:<5} {p['price']:<6}")
+
+# Пошук товару
+def find_product(products):
+    query = input("Введи назву або категорію для пошуку: ").lower()
+    found = [p for p in products if query in p['name'].lower() or query in p.get('category','').lower()]
+    if found:
+        print("\n🔍 Знайдені товари:")
+        for p in found:
+            category = p.get('category', 'Невідомо')
+            print(f"{p['name']} | {category} | К-сть: {p['quantity']} | Ціна: {p['price']}")
+    else:
+        print("❌ Нічого не знайдено")
+
+# Статистика
+def statistics(products):
+    if not products:
+        print("⚠️ Список порожній")
+        return
+    total_quantity = sum(p['quantity'] for p in products)
+    total_value = sum(p['quantity']*p['price'] for p in products)
+    avg_price = total_value / len(products)
+    most_expensive = max(products, key=lambda x: x['price'])
+    cheapest = min(products, key=lambda x: x['price'])
+    print("\n📊 Статистика:")
+    print(f"Загальна кількість товарів: {total_quantity}")
+    print(f"Загальна вартість: {total_value:.2f}")
+    print(f"Середня ціна товару: {avg_price:.2f}")
+    print(f"Найдорожчий товар: {most_expensive['name']} - {most_expensive['price']}")
+    print(f"Найдешевший товар: {cheapest['name']} - {cheapest['price']}")
+
+# Сортування
+def sort_products(products):
+    print("\nСортування товарів:")
+    print("1 - За назвою")
+    print("2 - За кількістю")
+    print("3 - За ціною")
+    choice = input("Оберіть критерій: ")
+    if choice == "1":
+        products.sort(key=lambda x: x['name'].lower())
+    elif choice == "2":
+        products.sort(key=lambda x: x['quantity'])
+    elif choice == "3":
+        products.sort(key=lambda x: x['price'])
+    else:
+        print("❌ Невірний вибір")
+        return
+    print("✅ Товари відсортовані")
+    show_products(products)
+
+# Головне меню
+def main():
+    products = load_products()
+    while True:
+        print("\n===== МЕНЮ =====")
+        print("1 - Додати товар")
+        print("2 - Показати всі товари")
+        print("3 - Пошук товару")
+        print("4 - Статистика")
+        print("5 - Сортування товарів")
+        print("0 - Вихід")
+        choice = input("👉 Обери дію: ")
+        if choice == "1":
+            add_product(products)
+        elif choice == "2":
+            show_products(products)
+        elif choice == "3":
+            find_product(products)
+        elif choice == "4":
+            statistics(products)
+        elif choice == "5":
+            sort_products(products)
+        elif choice == "0":
+            print("👋 До побачення!")
+            break
+        else:
+            print("❌ Невірний вибір!")
+
+if __name__ == "__main__":
+    main()
